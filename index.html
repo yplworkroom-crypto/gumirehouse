@@ -182,8 +182,8 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 .card.c2,.dc.c2{background:var(--t2);border-color:var(--t2b)}
 .card.c3,.dc.c3{background:var(--t3);border-color:var(--t3b)}
 .card.late{background:var(--tl);border-color:var(--tlb)}
-.sheet.kb{align-items:flex-start}
-.sheet.kb .panel{border-radius:0 0 24px 24px;max-height:56%;padding-bottom:40px}
+.sheet.kb .panel{max-height:100%}
+.panel:not(.txp) form>.btns{position:sticky;bottom:-16px;background:var(--card);padding:10px 0 4px;margin-top:6px;z-index:2}
 .top>div:first-child{display:flex;align-items:center;gap:10px;min-width:0}
 .logo{flex:none;width:46px;height:46px;display:block}.logo svg{width:100%;height:100%;display:block}
 .logo img,.lk-logo img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;border:2.5px solid var(--card);box-shadow:0 2px 10px rgba(130,105,220,.3)}
@@ -252,6 +252,11 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 .imgrow input[type=file]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .amt{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .amt.in{color:var(--in-ink)} .amt.out{color:var(--out-ink)} .amt.tf{color:var(--bank-ink)}
+.gdue{font-size:var(--xs);font-weight:600;color:var(--mut);line-height:1.5;margin:8px 2px 2px}.gdue b{color:var(--lab);font-weight:800}.gdue.late{color:var(--out-ink)}
+.dh{display:flex;align-items:center;gap:6px;margin:14px 2px 5px;font-size:var(--xs);font-weight:800;color:var(--lab)}
+.dh .dt{display:flex;align-items:center;gap:6px}.dh .dl{flex:1;height:1px;background:var(--line)}.dh .dw{font-size:11px;font-weight:700;color:var(--mut)}.dh svg{width:13px;height:13px}
+.ds{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 2px 7px;padding:4px 10px;border-radius:10px;background:var(--brand-bg);font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.ds .in,.ds b.in{color:var(--in-ink)}.ds .out,.ds b.out{color:var(--out-ink)}.ds .nt{margin-left:auto;color:var(--mut)}
 .day{font-size:var(--s);font-weight:800;color:var(--lab);margin:6px 2px -8px;display:flex;justify-content:space-between;gap:8px}
 
 .chip{display:inline-flex;align-items:center;border-radius:99px;padding:3px 10px;font-size:var(--xs);font-weight:800;white-space:nowrap}
@@ -392,7 +397,7 @@ const rp=n=>(n<0?'-':'')+'Rp '+dot(n);
 const fnum=n=>n?dot(n):'';
 const pnum=s=>Number(String(s||'').replace(/\D/g,''))||0;
 const uid=()=>Math.random().toString(36).slice(2,10);
-const DAYS=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+const DAYS=['Min','Sen','Sel','Rab','Kam','Jum','Sab'],DAYF=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const MON=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const MONF=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const p2=n=>String(n).padStart(2,'0');
@@ -612,8 +617,10 @@ function toast(m,undo){const t=$('#toast');t.textContent=m;if(undo&&UND){const b
 const CALI='<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>';
 function dvSync(){document.querySelectorAll('.dpick').forEach(w=>{const d=w.querySelector('input').value;w.querySelector('.dv').innerHTML='<span>'+(d?(+d.slice(8))+' '+MON[+d.slice(5,7)-1]+' '+d.slice(0,4):'Pilih tanggal')+'</span>'+CALI;});}
 document.addEventListener('change',()=>setTimeout(dvSync,0));document.addEventListener('input',()=>setTimeout(dvSync,0));
-function openSheet(h,nf){$('#panel').className='panel';$('#panel').innerHTML=`<button type="button" class="xbtn xsh" data-act="${TX?'catBack':'close'}" aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`+h;$('#sheet').hidden=false;document.documentElement.classList.add('so');dvSync();if(nf)return;const f=$('#panel input:not([type=radio]):not([type=date]):not([type=hidden]),#panel select');if(f)try{f.focus({preventScroll:true});}catch(e){}}
-function closeSheet(){document.documentElement.classList.remove('so');$('#sheet').hidden=true;$('#sheet').classList.remove('kb');$('#panel').innerHTML='';$('#panel').className='panel';TX=null;}
+function fitSheet(){const sh=document.getElementById('sheet'),vv=window.visualViewport;if(!sh)return;if(sh.hidden||!vv){sh.style.top='';sh.style.height='';sh.style.bottom='';return;}sh.style.top=vv.offsetTop+'px';sh.style.height=vv.height+'px';sh.style.bottom='auto';}
+if(window.visualViewport){visualViewport.addEventListener('resize',fitSheet);visualViewport.addEventListener('scroll',fitSheet);}
+function openSheet(h,nf){$('#panel').className='panel';$('#panel').innerHTML=`<button type="button" class="xbtn xsh" data-act="${TX?'catBack':'close'}" aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`+h;$('#sheet').hidden=false;document.documentElement.classList.add('so');fitSheet();dvSync();if(nf)return;const f=$('#panel input:not([type=radio]):not([type=date]):not([type=hidden]),#panel select');if(f)try{f.focus({preventScroll:true});}catch(e){}}
+function closeSheet(){document.documentElement.classList.remove('so');$('#sheet').hidden=true;fitSheet();$('#sheet').classList.remove('kb');$('#panel').innerHTML='';$('#panel').className='panel';TX=null;}
 
 /* ---------- components ---------- */
 const accOpts=sel=>S.accounts.map(a=>`<option value="${a.id}"${a.id===sel?' selected':''}>${esc(a.name)}</option>`).join('');
@@ -730,7 +737,9 @@ function txListHtml(){const q=qV.trim().toLowerCase();
   let list=sortedTx().filter(t=>(q?[t.note,t.cat,accName(t.acc),t.to?accName(t.to):'',String(t.amt),dot(t.amt)].join(' ').toLowerCase().includes(q):(rngT?(t.date>=rngT.from&&t.date<=rngT.to):(ymOf(t.date)===ymV&&(!dayV||+t.date.slice(8)===+dayV))))&&(flt==='all'||t.type===flt));
   const byAmt=sortV==='big'||sortV==='small';
   if(sortV==='old')list.reverse();else if(byAmt)list.sort((x,y)=>sortV==='big'?y.amt-x.amt:x.amt-y.amt);
-  let h='',last='';if(byAmt){h=list.length?`<div class="card list">${list.map(t=>txRow(t,1)).join('')}</div>`:'';}else{for(const t of list){if(t.date!==last){last=t.date;h+=`${h?'</div>':''}<div class="day"><span>${fmtD(t.date)}</span></div><div class="card list">`;}h+=txRow(t);}
+  const dsum={};for(const t of list){const o=dsum[t.date]||(dsum[t.date]={i:0,o:0});if(t.type==='in')o.i+=t.amt;else if(t.type==='out')o.o+=t.amt;}
+  const dhead=d=>{const p=parse(d),o=dsum[d]||{i:0,o:0},n=o.i-o.o;return `<div class="dh"><span class="dt"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>${p.getDate()+' '+MON[p.getMonth()]+' '+p.getFullYear()}</span><span class="dl"></span><span class="dw">${DAYF[p.getDay()]}</span></div><div class="ds">${o.i?`<span class="in">▲ ${rp(o.i)}</span>`:''}${o.o?`<span class="out">▼ ${rp(o.o)}</span>`:''}<span class="nt">net <b class="${n<0?'out':'in'}">${n<0?'−':'+'}${rp(Math.abs(n))}</b></span></div>`;};
+  let h='',last='';if(byAmt){h=list.length?`<div class="card list tx2">${list.map(t=>txRow(t,1)).join('')}</div>`:'';}else{for(const t of list){if(t.date!==last){last=t.date;h+=`${h?'</div>':''}${dhead(t.date)}<div class="card list tx2">`;}h+=txRow(t);}
   if(h)h+='</div>';}
   const note=q?`<div class="s muted" style="margin:0 4px 8px">Hasil pencarian di semua bulan: ${list.length} transaksi${list.length?' · total '+rp(list.reduce((a,t)=>a+(t.type==='in'?t.amt:t.type==='out'?-t.amt:0),0)):''}</div>`:'';
   return note+(h||`<div class="card empty">${q?'Tidak ketemu. Coba kata lain.':'Tidak ada transaksi di sini.<br>Tekan tombol + untuk mencatat.'}</div>`);}
@@ -1205,9 +1214,15 @@ function sheetRecs(){S.rec=S.rec||[];
   <div class="field"><label for="r-acc">Rekening</label><select id="r-acc" name="acc">${accOpts(S.lastAcc)}</select></div></div>
   <div class="field"><label for="r-note">Catatan</label><input id="r-note" name="note" maxlength="40" placeholder="Contoh: Gaji, Netflix"></div>
   <div class="btns"><button class="btn" style="flex:1">Simpan</button><button type="button" class="btn ghost" data-act="settings">Kembali</button></div></form>`);}
+function goalDue(x,done){if(!x.due)return '';const d=parse(x.due),t=parse(today()),days=Math.round((d-t)/864e5),dl=(+x.due.slice(8))+' '+MON[+x.due.slice(5,7)-1]+' '+x.due.slice(0,4);
+  if(done)return `<div class="gdue">Target selesai ${dl}</div>`;
+  if(days<0)return `<div class="gdue late">Target selesai ${dl} · sudah lewat ${-days} hari</div>`;
+  const mo=Math.max(1,Math.ceil(days/30.4)),need=Math.ceil(Math.max(0,x.target-x.saved)/mo);
+  return `<div class="gdue">Target selesai <b>${dl}</b> · ${days===0?'hari ini':days<31?days+' hari lagi':mo+' bulan lagi'}<br>Perlu menabung <b>${rp(need)}</b> per bulan</div>`;}
 function goalCard(x){const pct=x.target?Math.min(100,x.saved/x.target*100):0,done=x.target&&x.saved>=x.target,gc=(t,v,c)=>`<div class="gc"><small>${t}</small><b${c?` class="${c}"`:''}>${v}</b></div>`;
   return `<div class="dc gl"><div class="dc-h"><span class="gav">${MINI[0]}</span><div class="dc-t"><b>${esc(x.name)}</b><small>${Math.round(pct)}% tercapai</small></div><span class="chip ${done?'in':''}">${done?'Tercapai!':'Menabung'}</span></div>
   <div class="gm g3">${gc('Target',rp(x.target))}${gc('Terkumpul',rp(x.saved),'t-in')}${gc(done?'Lebih':'Kurang',rp(Math.abs(x.target-x.saved)))}</div>
+  ${goalDue(x,done)}
   <div class="bar"><i style="width:${pct}%;--c:var(--in)"></i></div>
   <div class="dc-b"><button class="btn sm" data-act="goalAdd" data-id="${x.id}">Tabung / tarik</button><button class="btn sm ghost" data-act="goalEdit" data-id="${x.id}">Ubah</button></div></div>`;}
 function goalsHtml(){const g=S.goals||[];return `<div class="sec"><h2>Target tabungan</h2><button class="link" data-act="goalEdit" data-id="">+ Tambah</button></div>${g.length?g.map(goalCard).join(''):`<div class="card empty">Belum ada target.<br>Contoh: dana darurat, liburan, biaya sekolah.</div>`}`;}
@@ -1215,6 +1230,7 @@ function sheetGoal(id){const x=(S.goals||[]).find(g=>g.id===id);
   openSheet(`<h3>${x?'Ubah target':'Target tabungan baru'}</h3><form data-form="goal"><input type="hidden" name="id" value="${x?x.id:''}">
   <div class="field"><label for="g-name">Nama target</label><input id="g-name" name="name" maxlength="30" required placeholder="Contoh: Dana darurat" value="${x?esc(x.name):''}"></div>
   <div class="two"><div class="field"><label for="g-t">Target</label>${money('target',x?x.target:'','g-t')}</div><div class="field"><label for="g-s">Sudah terkumpul</label>${money('saved',x?x.saved:'','g-s')}</div></div>
+  <div class="field"><label for="g-d">Target selesai (boleh kosong)</label>${dpk('g-d','due',x&&x.due?x.due:'').replace(' data-rng="1"','')}</div>
   <div class="btns"><button class="btn" style="flex:1">Simpan</button>${x?`<button type="button" class="btn danger" data-act="delGoal" data-id="${x.id}">Hapus</button>`:''}</div></form>`);}
 function sheetGoalAdd(id){const x=S.goals.find(g=>g.id===id);if(!x)return;
   openSheet(`<h3>${esc(x.name)}</h3><p class="s muted" style="margin-top:0">Terkumpul ${rp(x.saved)} dari ${rp(x.target)}. Ini hanya catatan target, saldo rekening tidak berubah.</p><form data-form="goaladd"><input type="hidden" name="id" value="${x.id}">
@@ -1369,7 +1385,7 @@ const FORM={
    const day=+e.day.value,td=+today().slice(8),r={id:uid(),type:e.type.value,amt,cat:e.cat.value,acc:e.acc.value,note:e.note.value.trim(),day,from:day>=td?thisYM():ymNext(thisYM()),made:[]};
    S.rec=S.rec||[];S.rec.push(r);S.lastAcc=r.acc;save();const n=genRec();sheetRecs();toast(n?'Tersimpan dan tercatat untuk hari ini':'Tersimpan. Tercatat otomatis tiap tgl '+day);render();},
  goal(f){const e=f.elements,name=e.name.value.trim(),t=pnum(e.target.value);if(!name||!t){toast('Isi nama dan target');return;}
-   S.goals=S.goals||[];const x=S.goals.find(g=>g.id===e.id.value);if(x){x.name=name;x.target=t;x.saved=pnum(e.saved.value);}else S.goals.push({id:uid(),name,target:t,saved:pnum(e.saved.value)});
+   S.goals=S.goals||[];const x=S.goals.find(g=>g.id===e.id.value);if(x){x.name=name;x.target=t;x.saved=pnum(e.saved.value);x.due=e.due.value||'';}else S.goals.push({id:uid(),name,target:t,saved:pnum(e.saved.value),due:e.due.value||''});
    save();closeSheet();render();toast('Target tersimpan');},
  goaladd(f){const e=f.elements,x=S.goals.find(g=>g.id===e.id.value),a=pnum(e.amt.value);if(!x||!a){toast('Isi jumlahnya');return;}
    const was=x.saved>=x.target;x.saved+=a;save();closeSheet();render();toast(!was&&x.saved>=x.target?'Target tercapai! Selamat ya':'Ditabung '+rp(a));},
@@ -1472,6 +1488,7 @@ window.GH_RERENDER=()=>{const ae=document.activeElement;if(tab==='home'&&$('#she
 window.GH_FB=true;
 render();cloudInit();
 if(window.GH_ready)window.GH_ready();
+try{const qc=new URLSearchParams(location.search).get('catat');if(qc){let n=0;const go=()=>{const g=document.getElementById('fbgate'),lk=document.getElementById('lock');const busy=(g&&getComputedStyle(g).display!=='none')||(lk&&!lk.hidden&&getComputedStyle(lk).display!=='none');if(busy&&n++<60)return setTimeout(go,500);sheetTx();if(qc==='masuk'&&TX){TX.type='in';TX.cat=(S.lastCat||{}).in||'';txRender();}};setTimeout(go,500);}}catch(e){}
 })();
 </script>
 <div id="fbgate" style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:#F1EDF8;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#2F2750;text-align:center">
