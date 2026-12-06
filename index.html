@@ -1468,7 +1468,7 @@ if(genRec())setTimeout(()=>toast('Transaksi berulang dicatat'),400);
 if(pinHas())lockOpen('unlock','Gumire House','Masukkan PIN');
 window.GH_API={get:()=>JSON.stringify(S),empty:()=>!S.tx.length&&!S.jobs.length&&!(S.standby||[]).length&&!(S.goals||[]).length,
   set:o=>{S=mig(Object.assign(fresh0(),o));try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}render();}};
-window.GH_RERENDER=()=>{if(tab==='home'&&$('#sheet').hidden)render();};
+window.GH_RERENDER=()=>{const ae=document.activeElement;if(tab==='home'&&$('#sheet').hidden&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render();};
 window.GH_FB=true;
 render();cloudInit();
 if(window.GH_ready)window.GH_ready();
@@ -1502,11 +1502,11 @@ async function push(){
   busy=true;dirty=false;const j=window.GH_API.get();
   if(j.length>900000){busy=false;stat('Data terlalu besar untuk disimpan di akun',true);return;}
   try{const at=Date.now();await setDoc(ref,{json:j,at});lset(at);last=at;busy=false;stat('Tersimpan di akun '+email+' · '+hm(at));}
-  catch(e){busy=false;dirty=true;stat('Belum tersimpan, akan dicoba lagi ('+(navigator.onLine?'gagal':'offline')+')',true);setTimeout(()=>{if(dirty)push()},8000);}
+  catch(e){busy=false;dirty=true;const cd=String((e&&e.code)||(e&&e.message)||e).replace(/[<>&]/g,'');stat('Belum tersimpan ['+cd+']. <u class="fbretry">Coba lagi</u>',true);setTimeout(()=>{if(dirty)push()},15000);}
 }
 window.GH_save=()=>{if(!ref)return;dirty=true;stat('Menyimpan…');clearTimeout(timer);timer=setTimeout(push,1500);};
 async function pull(first){
-  let s;try{s=await getDoc(ref);}catch(e){stat('Tidak bisa mengambil data akun',true);return first?false:undefined;}
+  let s;try{s=await getDoc(ref);}catch(e){const cd=String((e&&e.code)||(e&&e.message)||e).replace(/[<>&]/g,'');stat('Tidak bisa mengambil data akun ['+cd+']. <u class="fbretry">Coba lagi</u>',true);return first?false:undefined;}
   const exists=s.exists(),d=exists?s.data():null;
   if(!exists){if(nonEmpty())await push();else stat('Akun '+email+' siap. Belum ada data.');return true;}
   let o=null;try{o=JSON.parse(d.json);}catch(e){}
@@ -1524,7 +1524,7 @@ async function pull(first){
 function start(){
   const app=initializeApp(firebaseConfig);
   const auth=getAuth(app);
-  db=initializeFirestore(app,{localCache:persistentLocalCache()});
+  db=initializeFirestore(app,{localCache:persistentLocalCache(),experimentalAutoDetectLongPolling:true});
   const prov=new GoogleAuthProvider();
   btn.onclick=async()=>{er.textContent='';btn.disabled=true;
     try{await signInWithPopup(auth,prov);}
@@ -1540,8 +1540,8 @@ function start(){
   });
   document.addEventListener('visibilitychange',()=>{if(!ref)return;
     if(document.hidden){if(dirty){clearTimeout(timer);push();}}else pull(false);});
-  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.fbout')){if(confirm('Keluar dari akun? Data tetap aman di akun.')){signOut(auth).then(()=>location.reload());}}});
-  window.addEventListener('gh-stat',()=>{try{if(document.querySelector('.bkst')&&window.GH_RERENDER)window.GH_RERENDER();}catch(e){}});
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.fbretry')){dirty=true;push();return;}if(e.target.closest&&e.target.closest('.fbout')){if(confirm('Keluar dari akun? Data tetap aman di akun.')){signOut(auth).then(()=>location.reload());}}});
+  window.addEventListener('gh-stat',()=>{try{if(window.GH_RERENDER)window.GH_RERENDER();}catch(e){}});
 }
 try{start();}catch(e){msg.textContent='Gagal memuat Firebase.';er.textContent=String(e&&e.message||e);}
 </script>
