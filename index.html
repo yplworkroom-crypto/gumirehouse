@@ -253,6 +253,19 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 .amt{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .amt.in{color:var(--in-ink)} .amt.out{color:var(--out-ink)} .amt.tf{color:var(--bank-ink)}
 .gdue{font-size:var(--xs);font-weight:600;color:var(--mut);line-height:1.5;margin:8px 2px 2px}.gdue b{color:var(--lab);font-weight:800}.gdue.late{color:var(--out-ink)}
+.phf{margin:8px 0 10px}.phs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pht{position:relative;width:56px;height:56px;flex:none}.pht .phi{width:100%;height:100%;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--brand-bg);display:block}
+.pht img{width:100%;height:100%;object-fit:cover;display:block}
+.pht .phd{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:2px solid var(--card);background:var(--out-ink);color:#fff;font:800 14px/1 inherit;display:grid;place-items:center;padding:0}
+.phadd{position:relative;display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 14px;border-radius:14px;border:1.5px dashed var(--line);background:var(--brand-bg);color:var(--lab);font-weight:800;font-size:var(--s);cursor:pointer}
+.phadd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.phadd input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.phl{font-size:var(--s);font-weight:700;color:var(--lab);margin-bottom:6px}.phl small{font-weight:500;color:var(--mut)}
+.txp .phf{margin:2px 0 6px}.txp .pht{width:44px;height:44px}.txp .phadd{height:36px;padding:0 12px;font-size:var(--xs)}
+.phb{display:inline-flex;align-items:center;gap:3px;margin-left:6px;color:var(--lab);font-weight:800;white-space:nowrap}.phb svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#phv{position:fixed;inset:0;z-index:99998;background:rgba(10,8,20,.94);display:grid;place-items:center;padding:12px}
+#phv img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+#phv .phx{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font:800 26px/1 inherit}
 .dh{display:flex;align-items:center;gap:6px;margin:14px 2px 5px;font-size:var(--xs);font-weight:800;color:var(--lab)}
 .dh .dt{display:flex;align-items:center;gap:6px}.dh .dl{flex:1;height:1px;background:var(--line)}.dh .dw{font-size:11px;font-weight:700;color:var(--mut)}.dh svg{width:13px;height:13px}
 .ds{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 2px 7px;padding:4px 10px;border-radius:10px;background:var(--brand-bg);font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -617,10 +630,46 @@ function toast(m,undo){const t=$('#toast');t.textContent=m;if(undo&&UND){const b
 const CALI='<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>';
 function dvSync(){document.querySelectorAll('.dpick').forEach(w=>{const d=w.querySelector('input').value;w.querySelector('.dv').innerHTML='<span>'+(d?(+d.slice(8))+' '+MON[+d.slice(5,7)-1]+' '+d.slice(0,4):'Pilih tanggal')+'</span>'+CALI;});}
 document.addEventListener('change',()=>setTimeout(dvSync,0));document.addEventListener('input',()=>setTimeout(dvSync,0));
+
+/* ---------- foto / struk ---------- */
+const CAMI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.3"/></svg>';
+const PH=(()=>{const mem={};let dbp=null;
+  const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('gh-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}}));
+  const lput=(id,d)=>{mem[id]=d;return open().then(db=>new Promise(res=>{const t=db.transaction('p','readwrite');t.objectStore('p').put(d,id);t.oncomplete=()=>res(true);t.onerror=()=>res(false);t.onabort=()=>res(false);})).catch(()=>false);};
+  const lget=id=>mem[id]?Promise.resolve(mem[id]):open().then(db=>new Promise(res=>{const q=db.transaction('p').objectStore('p').get(id);q.onsuccess=()=>{if(q.result)mem[id]=q.result;res(q.result||null);};q.onerror=()=>res(null);})).catch(()=>null);
+  const ldel=id=>{delete mem[id];return open().then(db=>new Promise(res=>{const t=db.transaction('p','readwrite');t.objectStore('p').delete(id);t.oncomplete=()=>res();t.onerror=()=>res();})).catch(()=>{});};
+  const qget=()=>{try{return JSON.parse(localStorage.getItem('gh-phq')||'[]');}catch(e){return [];}},qset=a=>{try{localStorage.setItem('gh-phq',JSON.stringify(a));}catch(e){}};
+  const cloudPut=async(id,d)=>{const g=window.GH_ph;if(!g)return false;try{await g.put(id,d);qset(qget().filter(x=>x!==id));return true;}catch(e){return false;}};
+  return{
+    async put(id,d){const ok=await lput(id,d);if(window.GH_FB){qset(qget().concat(id));cloudPut(id,d);}return ok;},
+    async get(id){const l=await lget(id);if(l)return l;const g=window.GH_ph;if(g){try{const d=await g.get(id);if(d){lput(id,d);return d;}}catch(e){}}return null;},
+    async del(id){await ldel(id);const g=window.GH_ph;if(g){try{g.del(id);}catch(e){}}qset(qget().filter(x=>x!==id));},
+    async flush(){for(const id of qget()){const d=await lget(id);if(d)await cloudPut(id,d);else qset(qget().filter(x=>x!==id));}}
+  };})();
+window.GH_flushPh=()=>PH.flush();
+let PHW={ids:[],orig:[]};
+const PHMAX=3;
+function phFile(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{try{const M=1200,sc=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*sc)),h=Math.max(1,Math.round(img.naturalHeight*sc)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);let q=.72,d=c.toDataURL('image/jpeg',q);while(d.length>650000&&q>.35){q-=.1;d=c.toDataURL('image/jpeg',q);}URL.revokeObjectURL(url);res(d);}catch(e){URL.revokeObjectURL(url);rej(e);}};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('img'));};img.src=url;});}
+function phThumbs(ids){return ids.map((id,i)=>`<span class="pht"><button type="button" class="phi" data-act="phOpen" data-id="${id}" aria-label="Lihat foto ${i+1}"><img data-ph="${id}" alt="Foto ${i+1}"></button><button type="button" class="phd" data-act="phDel" data-id="${i}" aria-label="Hapus foto ${i+1}">×</button></span>`).join('');}
+function phField(ids,label){return `<div class="phf" id="phf">${label?'<div class="phl">Foto / struk <small>(boleh kosong, maks. '+PHMAX+')</small></div>':''}<div class="phs">${phThumbs(ids)}${ids.length<PHMAX?`<label class="phadd">${CAMI}<span>${ids.length?'Tambah':'Foto / struk'}</span><input type="file" class="phin" accept="image/*" multiple aria-label="Tambah foto atau struk"></label>`:''}</div></div>`;}
+function phHydrate(root){(root||document).querySelectorAll('img[data-ph]:not([src])').forEach(im=>{PH.get(im.dataset.ph).then(u=>{if(u)im.src=u;else im.style.visibility='hidden';});});}
+function phRefresh(){if(TX){txRender();return;}const f=document.getElementById('phf');if(f){const t=document.createElement('div');t.innerHTML=phField(PHW.ids,1);f.replaceWith(t.firstChild);phHydrate(document.getElementById('phf'));}}
+function phView(id){const o=document.createElement('div');o.id='phv';o.innerHTML='<button type="button" class="phx" aria-label="Tutup">×</button><img alt="Foto">';document.body.appendChild(o);PH.get(id).then(u=>{if(u)o.querySelector('img').src=u;else{o.querySelector('img').remove();const p=document.createElement('p');p.style.cssText='color:#fff;font-weight:700;text-align:center';p.textContent='Foto belum bisa dimuat. Coba lagi saat online.';o.appendChild(p);}});o.onclick=()=>o.remove();}
+function phBadge(x){return x&&x.ph&&x.ph.length?`<span class="phb" aria-label="${x.ph.length} foto">${CAMI}${x.ph.length}</span>`:'';}
+function phOpenSet(ids){PHW={ids:[...(ids||[])],orig:[...(ids||[])]};}
+function phSaved(){const keep=new Set(PHW.ids);PHW.orig.filter(i=>!keep.has(i)).forEach(i=>PH.del(i));PHW={ids:[],orig:[]};}
+document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('phin'))return;
+  const files=[...t.files].slice(0,Math.max(0,PHMAX-PHW.ids.length));t.value='';if(!files.length)return;toast('Memproses foto…');
+  let n=0;for(const f of files){try{const d=await phFile(f),id=uid();await PH.put(id,d);PHW.ids.push(id);if(TX)TX.ph=PHW.ids;n++;}catch(x){}}
+  if(n){phRefresh();toast(n+' foto ditambahkan');}else toast('Foto tidak bisa dibaca');});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act=phOpen],[data-act=phDel]');if(!b)return;e.stopPropagation();e.preventDefault();
+  if(b.dataset.act==='phOpen')phView(b.dataset.id);else{PHW.ids.splice(+b.dataset.id,1);if(TX)TX.ph=PHW.ids;phRefresh();}},true);
 function fitSheet(){const sh=document.getElementById('sheet'),vv=window.visualViewport;if(!sh)return;if(sh.hidden||!vv){sh.style.top='';sh.style.height='';sh.style.bottom='';return;}sh.style.top=vv.offsetTop+'px';sh.style.height=vv.height+'px';sh.style.bottom='auto';}
 if(window.visualViewport){visualViewport.addEventListener('resize',fitSheet);visualViewport.addEventListener('scroll',fitSheet);}
-function openSheet(h,nf){$('#panel').className='panel';$('#panel').innerHTML=`<button type="button" class="xbtn xsh" data-act="${TX?'catBack':'close'}" aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`+h;$('#sheet').hidden=false;document.documentElement.classList.add('so');fitSheet();dvSync();if(nf)return;const f=$('#panel input:not([type=radio]):not([type=date]):not([type=hidden]),#panel select');if(f)try{f.focus({preventScroll:true});}catch(e){}}
-function closeSheet(){document.documentElement.classList.remove('so');$('#sheet').hidden=true;fitSheet();$('#sheet').classList.remove('kb');$('#panel').innerHTML='';$('#panel').className='panel';TX=null;}
+function openSheet(h,nf){$('#panel').className='panel';$('#panel').innerHTML=`<button type="button" class="xbtn xsh" data-act="${TX?'catBack':'close'}" aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`+h;$('#sheet').hidden=false;document.documentElement.classList.add('so');fitSheet();dvSync();phHydrate($('#panel'));if(nf)return;const f=$('#panel input:not([type=radio]):not([type=date]):not([type=hidden]),#panel select');if(f)try{f.focus({preventScroll:true});}catch(e){}}
+function closeSheet(){PHW={ids:[],orig:[]};document.documentElement.classList.remove('so');$('#sheet').hidden=true;fitSheet();$('#sheet').classList.remove('kb');$('#panel').innerHTML='';$('#panel').className='panel';TX=null;}
 
 /* ---------- components ---------- */
 const accOpts=sel=>S.accounts.map(a=>`<option value="${a.id}"${a.id===sel?' selected':''}>${esc(a.name)}</option>`).join('');
@@ -629,7 +678,7 @@ const money=(name,val,id,big)=>`<div class="mwrap${big?' big':''}"><span>Rp</spa
 const L=(label,val,cls)=>`<div class="r"><span>${label}</span><b class="${cls||''}">${val}</b></div>`;
 function txRow(t,sd){const dp=sd?shortD(t.date)+' · ':'';
   if(t.type==='tf')return `<div class="it"><button class="it-main" data-act="editTx" data-id="${t.id}"><span class="av" style="--c:#3B6FE0">${svgI('uang')}</span><span class="it-l"><b>Pindah saldo</b><small>${dp}${esc(accName(t.acc))} → ${esc(accName(t.to))}${t.note?' · '+esc(t.note):''}</small></span><span class="amt tf">${rp(t.amt)}</span></button></div>`;
-  return `<div class="it"><button class="it-main" data-act="editTx" data-id="${t.id}">${txAv(t)}<span class="it-l"><b>${esc(t.cat)}</b><small>${dp}${t.note?esc(t.note)+' · ':''}${esc(accName(t.acc))}</small></span><span class="amt ${t.type}">${t.type==='in'?'+':'−'}${rp(t.amt)}</span></button></div>`;}
+  return `<div class="it"><button class="it-main" data-act="editTx" data-id="${t.id}">${txAv(t)}<span class="it-l"><b>${esc(t.cat)}</b><small>${dp}${t.note?esc(t.note)+' · ':''}${esc(accName(t.acc))}${phBadge(t)}</small></span><span class="amt ${t.type}">${t.type==='in'?'+':'−'}${rp(t.amt)}</span></button></div>`;}
 function mnav(ym,pa,na,pk){pk=pk||'';
   const a=ym.split('-'),y0=+thisYM().slice(0,4),ys=S.tx.map(t=>+t.date.slice(0,4)).concat([y0,y0+5,+a[0]]),lo=Math.min(...ys),hi=Math.max(...ys);
   let yo='';for(let y=lo;y<=hi;y++)yo+=`<option${y===+a[0]?' selected':''}>${y}</option>`;
@@ -762,7 +811,7 @@ function calView(){
     const lab=d+' '+MONF[a[1]-1]+(x.i?', masuk '+rp(x.i):'')+(x.o?', keluar '+rp(x.o):'')+(dk?', order dalam kota':'')+(lk?', order luar kota':'')+(x.bills.length?', ada tagihan jatuh tempo':'');
     cells+=`<button class="cd${iso===today()?' today':''}${iso===selDay?' sel':''}" data-act="selDay" data-id="${iso}" aria-label="${esc(lab)}"><span class="dn">${d}</span>${x.i?`<span class="ci">${sh(x.i)}</span>`:''}${x.o?`<span class="co">${sh(x.o)}</span>`:''}<span class="mk">${dk?'<i style="background:var(--bank)"></i>':''}${lk?'<i style="background:var(--pink)"></i>':''}${x.sbs.length&&!x.jobs.length?'<i style="background:var(--cash)"></i>':''}${x.bills.length?'<i style="background:var(--bill)"></i>':''}</span></button>`;}
   const sx=by[selDay]||E();
-  const jobsH=sx.jobs.map(j=>{const k=daysBetween(j.start,selDay)+1,t=jobDays(j);return `<div class="it"><button class="it-main" data-act="editJob" data-id="${j.id}"><span class="chip ${j.kind==='dk'?'bank':'pink'}">${j.kind==='dk'?'DK':'LK'}</span><span class="it-l"><b>${esc(busName(j.bus))}</b><small>Hari ke-${k} dari ${t} · ${esc(PROG[j.prog]||'')}</small></span><span class="amt">${rp(j.rate)}/hari</span></button></div>`;}).join('');
+  const jobsH=sx.jobs.map(j=>{const k=daysBetween(j.start,selDay)+1,t=jobDays(j);return `<div class="it"><button class="it-main" data-act="editJob" data-id="${j.id}"><span class="chip ${j.kind==='dk'?'bank':'pink'}">${j.kind==='dk'?'DK':'LK'}</span><span class="it-l"><b>${esc(busName(j.bus))}</b><small>Hari ke-${k} dari ${t} · ${esc(PROG[j.prog]||'')}${phBadge(j)}</small></span><span class="amt">${rp(j.rate)}/hari</span></button></div>`;}).join('');
   const billsH=sx.bills.map(b=>{const r=ym===thisYM()?rows.find(x=>x.b.id===b.id):null,st=r?billStatus(r):null;return `<div class="it"><button class="it-main" data-act="tab" data-id="bill">${av(b)}<span class="it-l"><b>${esc(b.name)}</b><small>${esc(b.use||(b.kind==='cicilan'?'Cicilan':'Tagihan'))}</small></span><span class="it-r"><span class="amt">${rp(b.amt)}</span>${st?`<span class="chip ${st[1]}">${st[0]}</span>`:''}</span></button></div>`;}).join('');
   return `<section class="card led">${L('Uang masuk','+'+rp(m.i),'t-in')}${L('Uang keluar','−'+rp(m.o),'t-out')}${L('Order bulan ini','DK '+dkN+' · LK '+lkN)}${L('Hari kerja',hk+' hari')}</section>
   <div class="legend"><span><i style="background:var(--in)"></i>Masuk</span><span><i style="background:var(--out)"></i>Keluar</span><span><i style="background:var(--bank)"></i>Order DK</span><span><i style="background:var(--pink)"></i>Order LK</span><span><i style="background:var(--cash)"></i>Standby pool</span><span><i style="background:var(--bill)"></i>Jatuh tempo</span></div>
@@ -798,7 +847,7 @@ function recBlock(wt,net,amtNow,id,doAct,undoAct,okTxt){
 
 function vUp(){
   const R=rngU,c=R?calcR(R.from,R.to):calcW(wkV),isNow=wkV===monday(today()),wt=refTx(S.weekPaid[wkV]),h=calcH(hYM),ht=refTx(S.hadirPaid[hYM]);
-  const jobsH=c.jobs.slice().sort((a,b)=>a.end<b.end?-1:1).map(j=>`<div class="it"><button class="it-main" data-act="editJob" data-id="${j.id}"><span class="chip ${j.kind==='dk'?'bank':'pink'}">${j.kind.toUpperCase()}</span><span class="it-l"><b>${esc(busName(j.bus))}</b><small>${shortD(j.start)}${j.end!==j.start?' – '+shortD(j.end):''} · ${jobDays(j)} hari × ${rp(j.rate)} · ${esc(PROG[j.prog]||'')}${j.note?'<br>'+esc(j.note):''}</small></span><span class="amt">${rp(j.rate*jobDays(j))}</span></button></div>`).join('');
+  const jobsH=c.jobs.slice().sort((a,b)=>a.end<b.end?-1:1).map(j=>`<div class="it"><button class="it-main" data-act="editJob" data-id="${j.id}"><span class="chip ${j.kind==='dk'?'bank':'pink'}">${j.kind.toUpperCase()}</span><span class="it-l"><b>${esc(busName(j.bus))}</b><small>${shortD(j.start)}${j.end!==j.start?' – '+shortD(j.end):''} · ${jobDays(j)} hari × ${rp(j.rate)} · ${esc(PROG[j.prog]||'')}${phBadge(j)}${j.note?'<br>'+esc(j.note):''}</small></span><span class="amt">${rp(j.rate*jobDays(j))}</span></button></div>`).join('');
   const weeks=[4,3,2,1,0].map(i=>{const w=addDays(wkV,-7*i);return{w,n:calcW(w).net};}),mx=Math.max(1,...weeks.map(x=>x.n));
   const nextM=shiftYM(hYM,1);
   const sbW=(S.standby||[]).filter(x=>x.end>=(R?R.from:wkV)&&x.start<=(R?R.to:addDays(wkV,6))).sort((a,b)=>a.start<b.start?-1:1),sbM=(S.standby||[]).filter(x=>ymOf(x.start)<=hYM&&ymOf(x.end)>=hYM).sort((a,b)=>a.start<b.start?-1:1);
@@ -948,6 +997,7 @@ function txRender(){const tf=TX.type==='tf',lbl={out:'Keluar',in:'Masuk',tf:'Pin
   <div class="txc" data-tx><div class="txa"><span class="ti ${TX.type}"><svg viewBox="0 0 24 24">${TXICO[TX.type]}</svg></span><div class="amtbox" role="status" aria-label="Jumlah"><span>Rp</span><b id="tx-d">0</b></div></div>
   <div class="txh" id="tx-calc"></div>
   <label class="txn"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z"/></svg><input id="tx-note" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Buat apa? (boleh kosong)" value="${esc(TX.note)}"></label>
+  ${tf?'':phField(TX.ph||[])}
   <div class="chs">
    ${tf?'':`<label class="chp"><small>KATEGORI</small><b id="c-cat"></b><select id="tx-cat" aria-label="Kategori"><option value="">pilih</option>${catOpts(TX.type,TX.cat)}<option value="__new">＋ Tambah kategori baru…</option></select></label>`}
    <label class="chp"><small>${tf?'DARI':TX.type==='in'?'MASUK KE':'DARI'}</small><b id="c-acc"></b><select id="tx-acc" aria-label="Rekening">${accOpts(TX.acc)}<option value="__newacc">＋ Tambah rekening baru…</option></select></label>
@@ -957,7 +1007,7 @@ function txRender(){const tf=TX.type==='tf',lbl={out:'Keluar',in:'Masuk',tf:'Pin
   ${txSugs()}
   <div class="kp">${['1','2','3','bk','4','5','6','+','7','8','9','-','000','0','×','÷'].map(k=>`<button type="button" data-act="kp" data-id="${k}"${/[+\-×÷]/.test(k)?' class="op"':''}${k==='bk'?' aria-label="Hapus angka"':k==='-'?' aria-label="Kurang"':''}>${k==='bk'?'<svg viewBox="0 0 24 24"><path d="M9 6h11v12H9l-6-6zM12 9.5l5 5M17 9.5l-5 5"/></svg>':k==='-'?'−':k}</button>`).join('')}</div>
   <div class="txf"><div class="h" id="tx-h" aria-live="polite"></div><div class="btns">${TX.id?`<button type="button" class="btn danger" data-act="delTx" data-id="${TX.id}">Hapus</button>`:`<button type="button" class="btn ghost" id="tx-more" data-act="txMore">+ Lagi</button>`}<button type="button" class="btn" style="flex:1" id="tx-ok" data-act="txSave">${TX.id?'Simpan':'Catat'}</button></div></div>`;
-  txUpd();}
+  phHydrate(p);txUpd();}
 function txUpd(){if(!TX)return;const amt=txCalc(TX.e),hasOp=OPS.test(TX.e),d=$('#tx-d');if(!d)return;
   const txt=TX.e?TX.e.replace(/\d+/g,m=>dot(+m)).replace(/-/g,'−').replace(/([+−×÷])/g,' $1 '):'0';
   d.textContent=txt;d.className=TX.e?(txt.length>13?'sm':''):'z';
@@ -967,27 +1017,28 @@ function txUpd(){if(!TX)return;const amt=txCalc(TX.e),hasOp=OPS.test(TX.e),d=$('
   const err=txErr();$('#tx-h').textContent=(TX.count?'✓ '+TX.count+' tercatat. ':'')+(err||'Siap dicatat');
   $('#tx-ok').disabled=!!err;const m=$('#tx-more');if(m)m.disabled=!!err;}
 function sheetTx(id,dt){const t=id?S.tx.find(x=>x.id===id):null,type=t?t.type:'out',lc=S.lastCat||{};
-  TX={id:t?t.id:'',type,e:t?String(t.amt):'',cat:t?t.cat:(lc[type]||''),acc:t?t.acc:S.lastAcc,to:t&&t.to?t.to:'',date:t?t.date:(dt||today()),note:t?t.note:'',count:0};
+  TX={id:t?t.id:'',type,e:t?String(t.amt):'',cat:t?t.cat:(lc[type]||''),acc:t?t.acc:S.lastAcc,to:t&&t.to?t.to:'',date:t?t.date:(dt||today()),note:t?t.note:'',count:0,ph:[...((t&&t.ph)||[])]};phOpenSet(TX.ph);TX.ph=PHW.ids;
   if(!S.accounts.some(a=>a.id===TX.acc))TX.acc=S.accounts[0].id;
   if(!TX.to||TX.to===TX.acc)TX.to=(S.accounts.find(a=>a.id!==TX.acc)||{}).id||'';
   txRender();}
 function txSave(more){if(!TX)return;const err=txErr();if(err){toast(err);return;}
   const amt=txCalc(TX.e),tf=TX.type==='tf';
-  const rec={id:TX.id||uid(),date:TX.date||today(),type:TX.type,amt,cat:tf?'':TX.cat,note:TX.note.trim(),acc:TX.acc};if(tf)rec.to=TX.to;
+  const rec={id:TX.id||uid(),date:TX.date||today(),type:TX.type,amt,cat:tf?'':TX.cat,note:TX.note.trim(),acc:TX.acc};if(tf)rec.to=TX.to;if(!tf&&TX.ph&&TX.ph.length)rec.ph=[...TX.ph];
   const i=S.tx.findIndex(t=>t.id===rec.id);if(i>=0){if(S.tx[i].ref)rec.ref=S.tx[i].ref;if(S.tx[i].ar)rec.ar=S.tx[i].ar;S.tx[i]=rec;}else S.tx.push(rec);
   S.lastAcc=rec.acc;if(!tf){S.lastCat=Object.assign(S.lastCat||{},{[TX.type]:TX.cat});}ymV=ymOf(rec.date);save();render();
-  if(more&&!TX.id){TX.count++;TX.e='';TX.note='';txRender();}else{closeSheet();toast('Tersimpan');}}
+  if(more&&!TX.id){TX.count++;TX.e='';TX.note='';phSaved();phOpenSet([]);TX.ph=PHW.ids;txRender();}else{phSaved();closeSheet();toast('Tersimpan');}}
 function syncTx(f){const type=f.elements.type.value,cat=f.elements.cat;
   const prev=cat.value;cat.innerHTML=catOpts(type==='tf'?'out':type,prev);
   f.querySelector('[data-show=cat]').hidden=type==='tf';f.querySelector('[data-show=to]').hidden=type!=='tf';
   $('#l-acc').textContent=type==='tf'?'Dari':type==='in'?'Masuk ke':'Dibayar dari';}
 
 
-function sbItem(sx){const n=jobDays(sx);return `<div class="it"><button class="it-main" data-act="editSb" data-id="${sx.id}"><span class="chip cash">POOL</span><span class="it-l"><b>Standby di pool</b><small>${shortD(sx.start)}${sx.end!==sx.start?' – '+shortD(sx.end):''} · ${n} hari × ${rp(S.tarif.hadirDay)}${sx.note?'<br>'+esc(sx.note):''}</small></span><span class="amt">${rp(n*S.tarif.hadirDay)}</span></button></div>`;}
-function sheetSb(id){const sx=id?(S.standby||[]).find(x=>x.id===id):null,start=sx?sx.start:today(),end=sx?sx.end:start;
+function sbItem(sx){const n=jobDays(sx);return `<div class="it"><button class="it-main" data-act="editSb" data-id="${sx.id}"><span class="chip cash">POOL</span><span class="it-l"><b>Standby di pool</b><small>${shortD(sx.start)}${sx.end!==sx.start?' – '+shortD(sx.end):''} · ${n} hari × ${rp(S.tarif.hadirDay)}${phBadge(sx)}${sx.note?'<br>'+esc(sx.note):''}</small></span><span class="amt">${rp(n*S.tarif.hadirDay)}</span></button></div>`;}
+function sheetSb(id){const sx=id?(S.standby||[]).find(x=>x.id===id):null;phOpenSet(sx&&sx.ph);const start=sx?sx.start:today(),end=sx?sx.end:start;
   openSheet(`<h3>${sx?'Ubah standby di pool':'Standby di pool'}</h3><p class="s muted" style="margin:0 0 10px">Hari menunggu di pool tetap dapat jasa hadir ${rp(S.tarif.hadirDay)}. Hari di rumah jangan dicatat di sini, jadi tidak dihitung.</p><form data-form="sb"><input type="hidden" name="id" value="${sx?sx.id:''}">
   <div class="two"><div class="field"><label for="s-start">Tanggal mulai</label><span class="dpick"><span class="dv" aria-hidden="true"></span><input type="date" id="s-start" name="start" value="${start}" required></span></div><div class="field"><label for="s-end">Tanggal berakhir</label><span class="dpick"><span class="dv" aria-hidden="true"></span><input type="date" id="s-end" name="end" value="${end}" required></span></div></div>
   <div class="field"><label for="s-note">Catatan (boleh kosong)</label><input id="s-note" name="note" maxlength="60" value="${esc(sx?sx.note:'')}" placeholder="Contoh: menunggu order"></div>
+  ${phField(PHW.ids,1)}
   <div class="preview"><div><span>Lama standby</span><span id="s-days"></span></div><div><span>Sudah tertutup order</span><span id="s-ov" class="num"></span></div><div class="pt"><span>Jasa hadir tambahan (setelah pajak)</span><b id="s-had" class="num"></b></div></div>
   <div class="btns"><button class="btn" style="flex:1">Simpan</button>${sx?`<button type="button" class="btn danger" data-act="delSb" data-id="${sx.id}">Hapus</button>`:''}<button type="button" class="btn ghost" data-act="close">Batal</button></div></form>`,true);
   syncSb($('#panel form'));}
@@ -997,7 +1048,7 @@ function syncSb(f){const e=f.elements;if(e.end.value<e.start.value)e.end.value=e
   $('#s-days').textContent=d+' hari ('+shortD(e.start.value)+(d>1?' – '+shortD(e.end.value):'')+')';
   $('#s-ov').textContent=ov+' hari';{const g=(d-ov)*S.tarif.hadirDay;$('#s-had').textContent=rp(g-Math.round(g*(S.taxPct||0)/100));}}
 function sheetJob(id){
-  const j=id?S.jobs.find(x=>x.id===id):null,k=j?j.kind:'dk',prog=(j&&j.prog)||'ex',bus=(j&&j.bus)||'bb';
+  const j=id?S.jobs.find(x=>x.id===id):null;phOpenSet(j&&j.ph);const k=j?j.kind:'dk',prog=(j&&j.prog)||'ex',bus=(j&&j.bus)||'bb';
   const start=j?j.start:(monday(today())===wkV?today():wkV),end=j?j.end:start;
   const rate=j?j.rate:S.tarif[prog][bus][k==='dk'?0:1];
   openSheet(`<h3>${j?'Ubah order':'Tambah order'}</h3><form data-form="job"><input type="hidden" name="id" value="${j?j.id:''}">
@@ -1009,6 +1060,7 @@ function sheetJob(id){
   <div class="field"><label for="j-rate">Premi per hari (otomatis dari tabel, boleh diubah)</label>${money('rate',rate,'j-rate')}</div>
   <div class="field"><label for="j-cost">Biaya yang dikeluarkan (bensin, tol, makan). Boleh kosong</label>${money('cost',j?j.cost:0,'j-cost')}</div>
   <div class="field"><label for="j-note">Catatan</label><input id="j-note" name="note" maxlength="80" value="${esc(j?j.note:'')}" placeholder="Contoh: rombongan ke Bandung"></div>
+  ${phField(PHW.ids,1)}
   <div class="preview"><div><span>Lama order</span><span id="j-days"></span></div><div><span id="j-premL">Premi</span><span id="j-prem" class="num"></span></div><div><span>Pajak ${S.taxPct}% dan biaya</span><span id="j-cut" class="num"></span></div><div class="pt"><span>Premi bersih (cair mingguan)</span><b id="j-prev" class="num"></b></div></div>
   <div class="muted s" style="margin:-4px 2px 10px">Jasa hadir <span id="j-hadL"></span> <b id="j-had"></b> dicatat bulanan, terpisah dari premi.</div>
   <div class="btns"><button class="btn" style="flex:1">Simpan</button>${j?`<button type="button" class="btn danger" data-act="delJob" data-id="${j.id}">Hapus</button>`:''}<button type="button" class="btn ghost" data-act="close">Batal</button></div></form>`);
@@ -1397,13 +1449,13 @@ const FORM={
    const i=S.tx.findIndex(t=>t.id===rec.id);if(i>=0){if(S.tx[i].ref)rec.ref=S.tx[i].ref;if(S.tx[i].ar)rec.ar=S.tx[i].ar;S.tx[i]=rec;}else S.tx.push(rec);
    S.lastAcc=rec.acc;ymV=ymOf(rec.date);save();closeSheet();render();toast('Tersimpan');},
  sb(f){const e=f.elements;if(!e.start.value)return;const end=e.end.value<e.start.value?e.start.value:e.end.value;
-   const rec={id:e.id.value||uid(),start:e.start.value,end,note:e.note.value.trim()};S.standby=S.standby||[];
+   const rec={id:e.id.value||uid(),start:e.start.value,end,note:e.note.value.trim()};if(PHW.ids.length)rec.ph=[...PHW.ids];phSaved();S.standby=S.standby||[];
    const i=S.standby.findIndex(x=>x.id===rec.id);if(i>=0)S.standby[i]=rec;else S.standby.push(rec);
    wkV=monday(end);hYM=ymOf(rec.start);save();closeSheet();render();toast('Standby tersimpan ('+jobDays(rec)+' hari)');},
  job(f){const e=f.elements,rate=pnum(e.rate.value);
    if(!rate){toast('Isi premi order');e.rate.focus();return;}
    const end=e.end.value<e.start.value?e.start.value:e.end.value;
-   const rec={id:e.id.value||uid(),kind:e.kind.value,prog:e.prog.value,bus:e.bus.value,start:e.start.value,end,rate,cost:pnum(e.cost.value),note:e.note.value.trim()};
+   const rec={id:e.id.value||uid(),kind:e.kind.value,prog:e.prog.value,bus:e.bus.value,start:e.start.value,end,rate,cost:pnum(e.cost.value),note:e.note.value.trim()};if(PHW.ids.length)rec.ph=[...PHW.ids];phSaved();
    const i=S.jobs.findIndex(j=>j.id===rec.id);if(i>=0)S.jobs[i]=rec;else S.jobs.push(rec);
    wkV=monday(end);save();closeSheet();render();toast('Order tersimpan ('+jobDays(rec)+' hari)');},
  tarif(f){const e=f.elements;for(const p of ['ex','oc','sh'])for(const b of BUS.filter(x=>PBUS[p].includes(x[0])))for(const i of [0,1])S.tarif[p][b[0]][i]=pnum(e['t_'+p+'_'+b[0]+'_'+i].value);
@@ -1499,7 +1551,7 @@ try{const qc=new URLSearchParams(location.search).get('catat');if(qc){let n=0;co
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, GoogleAuthProvider, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, doc, getDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyB4EFFWmNl3yCKFEMtxOa5ccG6-x3yhGVE",
   authDomain: "gumire-house.firebaseapp.com",
@@ -1550,9 +1602,9 @@ function start(){
     btn.disabled=false;};
   onAuthStateChanged(auth,async u=>{
     if(!u){uid=null;ref=null;msg.textContent='Masuk dengan Google supaya data keluarga tersimpan aman di akun dan tidak hilang.';btn.hidden=false;gate.hidden=false;gate.style.display='flex';stat('');return;}
-    uid=u.uid;email=u.email||'';ref=doc(db,'users',uid,'gumire','state');btn.hidden=true;msg.textContent='Mengambil data…';
+    uid=u.uid;email=u.email||'';ref=doc(db,'users',uid,'gumire','state');const pr=id=>doc(db,'users',uid,'photos',id);window.GH_ph={put:(id,data)=>setDoc(pr(id),{data,at:Date.now()}),get:async id=>{const s=await getDoc(pr(id));return s.exists()?s.data().data:null;},del:id=>deleteDoc(pr(id))};btn.hidden=true;msg.textContent='Mengambil data…';
     const wait=()=>new Promise(r=>{if(window.GH_API)r();else window.GH_ready=r;});await wait();
-    const ok=await pull(true);
+    const ok=await pull(true);try{if(window.GH_flushPh)window.GH_flushPh();}catch(e){}
     gate.style.display='none';if(ok===false&&!nonEmpty()){}
   });
   document.addEventListener('visibilitychange',()=>{if(!ref)return;
