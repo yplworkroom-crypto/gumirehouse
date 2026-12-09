@@ -738,7 +738,7 @@ function sheetRumus(){const j=jatah();
   ${L('Dibagi sisa hari bulan ini ('+j.days+' hari, termasuk hari ini)',rp(j.per),'t-in')}</div>
   <p class="s muted">Jatah hari ini = (uang bebas + yang sudah terpakai hari ini) ÷ jumlah hari tersisa. Bayar cicilan atau tagihan tidak dihitung sebagai terpakai, karena sudah dikurangi dari awal. Kalau hari ini hemat, sisanya menambah jatah besok.</p>
   <button class="btn" style="width:100%" data-act="close">Mengerti</button>`);}
-function bkLine(){if(window.GH_FB){const s=window.GH_STAT||{};return s.msg?`<div class="bkst ${s.err?'bad':'ok'}">${s.msg}${s.out?' · <u class="fbout">Keluar</u>':''}</div>`:'';}
+function bkLine(){if(window.GH_FB){const s=window.GH_STAT||{};return s.msg?`<div class="bkst ${s.err?'bad':'ok'}">${s.msg}</div>`:'';}
   const now=Date.now(),ago=t=>{const d=Math.floor((now-t)/864e5);return d<=0?'hari ini':d===1?'kemarin':d+' hari lalu';};
   if(CL.db&&CL.err)return `<button class="bkst bad" data-act="backup">Cadangan gagal. Ketuk untuk coba lagi</button>`;
   if(CL.db&&CL.at){const old=now-CL.at>3*864e5||!CL.on;return `<button class="bkst ${old?'bad':'ok'}" data-act="backup">${old?'Cadangan sudah lama ('+ago(CL.at)+'). Ketuk untuk cadangkan':'Cadangan akun: '+ago(CL.at)+', '+fmtAt(CL.at).split(', ')[1]}</button>`;}
@@ -1146,12 +1146,13 @@ function sheetBud(cat){
   <div class="field"><label for="g-amt">Batas per bulan</label>${money('amt',S.budgets[cat]||0,'g-amt',true)}</div>
   <div class="btns"><button class="btn" style="flex:1">Simpan</button>${S.budgets[cat]?`<button type="button" class="btn danger" data-act="delBud" data-id="${esc(cat)}">Hapus</button>`:''}<button type="button" class="btn ghost" data-act="close">Batal</button></div></form>`);}
 function sheetSettings(){
+  const gs=window.GH_STAT;
   openSheet(`<h3>Pengaturan</h3>
+  ${window.GH_FB&&gs&&gs.out?`<div class="card" style="margin-bottom:12px"><small class="muted" style="font-weight:700">Akun Google</small><div style="font-weight:800;overflow-wrap:anywhere;margin:2px 0 6px">${esc(gs.email||'')}</div><div class="s muted" style="margin-bottom:10px">${gs.msg||''}</div><button type="button" class="btn ghost sm fbout">Keluar dari akun</button></div>`:''}
   <button type="button" class="btn block" data-act="backup" style="margin-bottom:10px">Cadangkan dan ekspor data</button>
   <p class="s muted" style="margin:-2px 2px 14px">Unduh Excel, simpan cadangan di akun, atau pulihkan data.</p>
   <button type="button" class="btn ghost block" data-act="recs" style="margin-bottom:10px">Lihat dan hapus transaksi berulang</button>
   <div class="btns" style="margin-bottom:10px">${pinHas()?`<button type="button" class="btn ghost sm" data-act="pinChange">Ganti PIN</button><button type="button" class="btn ghost sm" data-act="pinOff">Matikan PIN</button>`:`<button type="button" class="btn ghost sm" data-act="pinSet">Pasang kunci PIN</button>`}</div>
-  <div class="btns" style="margin-bottom:6px"><button type="button" class="btn ghost sm" data-act="newCat" data-id="out">+ Jenis pengeluaran</button><button type="button" class="btn ghost sm" data-act="newCat" data-id="in">+ Jenis pemasukan</button></div>
   <p class="s muted" style="margin:8px 2px 0">Rekening dan saldo diubah langsung dari Beranda. Transaksi berulang dipilih saat mencatat. Tarif premi ada di tab Upah.</p>`);}
 const ACCPRE=[['BCA','bank'],['BRI','bank'],['Mandiri','bank'],['BNI','bank'],['BSI','bank'],['Jago','bank'],['Seabank','bank'],['Dana','ewallet'],['OVO','ewallet'],['GoPay','ewallet'],['ShopeePay','ewallet']];
 function sheetAccEdit(id){const a=S.accounts.find(x=>x.id===id);if(!a)return;
@@ -1543,6 +1544,7 @@ document.addEventListener('change',e=>{const t=e.target,f=t.form;
   if(f.dataset.form==='sb'&&t.name==='start'){f.elements.end.value=t.value;syncSb(f);}
   if(f.dataset.form==='bill'&&t.name==='kind')f.querySelector('[data-show=tenor]').hidden=t.value!=='cicilan';});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet();});
+let hidT=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidT=Date.now();return;}if(hidT&&Date.now()-hidT>120000&&TX&&!TX.id&&!TX.e&&!(TX.note||'').trim()&&!(TX.ph||[]).length)closeSheet();hidT=0;});
 
 document.addEventListener('focusin',e=>{const t=e.target;if(t.closest&&t.closest('.panel')&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))setTimeout(()=>{try{t.scrollIntoView({block:'nearest'});}catch(x){}},300);});
 if(genRec())setTimeout(()=>toast('Transaksi berulang dicatat'),400);
@@ -1576,21 +1578,21 @@ const firebaseConfig = {
 const $=s=>document.querySelector(s),gate=$('#fbgate'),msg=$('#fbmsg'),btn=$('#fbin'),er=$('#fberr');
 const SYN='gh-syncat';let uid=null,email='',ref=null,db=null,timer=0,busy=false,dirty=false,last=0;
 const lget=()=>{try{return +localStorage.getItem(SYN)||0}catch(e){return 0}},lset=t=>{try{localStorage.setItem(SYN,String(t))}catch(e){}};
-const stat=(m,err)=>{window.GH_STAT={msg:m,err:!!err,out:!!uid};try{window.dispatchEvent(new Event('gh-stat'))}catch(e){}};
+const stat=(m,err)=>{window.GH_STAT={msg:m,err:!!err,out:!!uid,email};try{window.dispatchEvent(new Event('gh-stat'))}catch(e){}};
 const hm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':');
 const nonEmpty=()=>window.GH_API&&!window.GH_API.empty();
 async function push(){
   if(!ref||busy)return;if(!window.GH_API||window.GH_API.empty()){dirty=false;return;}
   busy=true;dirty=false;const j=window.GH_API.get();
   if(j.length>900000){busy=false;stat('Data terlalu besar untuk disimpan di akun',true);return;}
-  try{const at=Date.now();await setDoc(ref,{json:j,at});lset(at);last=at;busy=false;stat('Tersimpan di akun '+email+' · '+hm(at));}
+  try{const at=Date.now();await setDoc(ref,{json:j,at});lset(at);last=at;busy=false;stat('Tersimpan di akun · '+hm(at));}
   catch(e){busy=false;dirty=true;const cd=String((e&&e.code)||(e&&e.message)||e).replace(/[<>&]/g,'');stat('Belum tersimpan ['+cd+']. <u class="fbretry">Coba lagi</u>',true);setTimeout(()=>{if(dirty)push()},15000);}
 }
 window.GH_save=()=>{if(!ref)return;dirty=true;stat('Menyimpan…');clearTimeout(timer);timer=setTimeout(push,1500);};
 async function pull(first){
   let s;try{s=await getDoc(ref);}catch(e){const cd=String((e&&e.code)||(e&&e.message)||e).replace(/[<>&]/g,'');stat('Tidak bisa mengambil data akun ['+cd+']. <u class="fbretry">Coba lagi</u>',true);return first?false:undefined;}
   const exists=s.exists(),d=exists?s.data():null;
-  if(!exists){if(nonEmpty())await push();else stat('Akun '+email+' siap. Belum ada data.');return true;}
+  if(!exists){if(nonEmpty())await push();else stat('Akun siap. Belum ada data.');return true;}
   let o=null;try{o=JSON.parse(d.json);}catch(e){}
   if(!o||o.v!==2){stat('Data di akun rusak',true);return false;}
   const mine=lget();
@@ -1598,9 +1600,9 @@ async function pull(first){
     if(first&&nonEmpty()&&!mine){
       if(!confirm('Ada data di HP ini dan juga di akun.\n\nOK = pakai data AKUN\nBatal = pakai data HP ini (menimpa akun)')){await push();return true;}
     }else if(!first&&dirty){return true;}
-    window.GH_API.set(o);lset(d.at);last=d.at;stat('Tersimpan di akun '+email+' · '+hm(d.at));
-  }else if(nonEmpty()&&d.at<mine){stat('Tersimpan di akun '+email+' · '+hm(mine));}
-  else stat('Tersimpan di akun '+email+' · '+hm(d.at));
+    window.GH_API.set(o);lset(d.at);last=d.at;stat('Tersimpan di akun · '+hm(d.at));
+  }else if(nonEmpty()&&d.at<mine){stat('Tersimpan di akun · '+hm(mine));}
+  else stat('Tersimpan di akun · '+hm(d.at));
   return true;
 }
 function start(){
